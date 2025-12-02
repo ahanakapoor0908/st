@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STERLA</title>
+<style>
+/* ====== GLOBAL ====== */
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Poppins",sans-serif;}
+html,body{height:100%;}
+body{background:linear-gradient(135deg,#d9e6ff,#ffffff);font-size:16px;overflow:hidden;}
+button{cursor:pointer;}
+
+/* ====== LOGIN ====== */
+#loginPage{width:100vw;height:100vh;display:flex;justify-content:center;align-items:center;padding:30px;}
+.login-container{width:320px;padding:25px;border-radius:10px;background:#fafafa;box-shadow:0 0 10px rgba(0,0,0,0.1);text-align:center;}
+.login-container input{width:90%;padding:10px;margin:10px 0;border-radius:8px;border:1px solid #888;}
+.login-container button{padding:10px 40px;margin-top:10px;border:none;border-radius:8px;background:#1976d2;color:white;}
+#loginMessage{margin-top:10px;font-size:14px;color:red;}
+
+/* ====== APP ====== */
+#appPage{display:none;width:100%;height:100vh;display:flex;overflow:hidden;background:linear-gradient(135deg,#d9e6ff,#ffffff);}
+#sidebar{width:260px;height:100vh;background:#1346b5c4;color:white;padding:25px;position:fixed;left:0;top:0;overflow:auto;}
+#sidebar h2{font-size:26px;margin-bottom:25px;}
+.nav-btn{width:100%;padding:12px;margin:8px 0;background:rgba(255,255,255,0.2);border:none;border-radius:12px;text-align:left;color:white;font-size:16px;transition:0.3s;}
+.nav-btn:hover{background:rgba(255,255,255,0.35);}
+#main{margin-left:280px;padding:30px;width:calc(100% - 280px);height:100vh;overflow-y:auto;}
+.page{display:none;}
+.active{display:block;}
+#welcomeBox{width:100%;max-width:1100px;padding:30px;margin-top:25px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+#welcomeBox img{width:160px;filter: invert(25%);margin-top:10px;}
+.subject-card{padding:18px;margin:12px;background:white;border-radius:15px;display:inline-block;cursor:pointer;width:150px;text-align:center;border:2px solid #1346b5;transition:0.3s;vertical-align:top;}
+.subject-card:hover{background:#1346b5;color:white;}
+.topic-btn{padding:12px;border-radius:12px;background:#1346b5;color:white;border:none;margin:5px;cursor:pointer;}
+.output-box{margin-top:20px;padding:25px;border-radius:15px;background:white;min-height:200px;}
+.announce{background:white;padding:12px;border-radius:12px;margin:10px 0;}
+.teacher-only{display:none;}
+#chatBox{border:1px solid #ccc;padding:15px;height:400px;overflow-y:auto;border-radius:12px;margin-bottom:10px;background:white;}
+#chatBox div{margin-bottom:8px;}
+#chatInput{width:80%;padding:10px;border-radius:8px;border:1px solid #ccc;}
+#chatBtn{padding:10px;border-radius:8px;background:#1346b5;color:white;border:none;}
+#chatBtn:hover{background:#1d3270;}
+/* ====== FLOWCHART ====== */
+#flowArea{width:100%;height:600px;border:1px solid #ccc;border-radius:10px;background:white;margin-top:20px;position:relative;overflow:auto;}
+.flow-box{position:absolute;width:180px;padding:15px;background:#ffffff;border:2px solid #1445b5;border-radius:10px;text-align:center;font-weight:600;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+.flow-line{stroke:#1445b5;stroke-width:3;}
+.flow-arrow{fill:#1445b5;}
+
+/* ====== RESPONSIVE ====== */
+@media(max-width:800px){
+#sidebar{display:none;}
+#main{margin-left:0;width:100%;}
+#welcomeBox{padding:18px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+  <div class="login-container">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Enter Name">
+    <input type="password" id="password" placeholder="Password (optional)">
+    <button id="studentLogin">Login as Student</button>
+    <button id="teacherLogin">Login as Teacher</button>
+    <p id="loginMessage"></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appPage">
+  <div id="sidebar">
+    <h2>STERLA</h2>
+    <button class="nav-btn" onclick="showPage('homePage')">🏠 Home</button>
+    <button class="nav-btn" onclick="showPage('dashboard')">📢 Dashboard</button>
+    <button class="nav-btn" onclick="showPage('subjectsPage')">📘 Subjects</button>
+    <button class="nav-btn" onclick="showPage('mindmap')">🧠 Mind Map</button>
+    <button class="nav-btn" onclick="showPage('quizPage')">📝 Quiz</button>
+    <button class="nav-btn" onclick="showPage('wsPage')">📄 Worksheet</button>
+    <button class="nav-btn teacher-only" onclick="showPage('managePage')">⚙️ Teacher Panel</button>
+    <button class="nav-btn" onclick="showPage('aiChatPage')">🤖 AI Chat</button>
+  </div>
+
+  <div id="main">
+    <!-- HOME -->
+    <div id="homePage" class="page active">
+      <h1 id="welcomeUser"></h1>
+      <div id="welcomeBox">
+        <div>
+          <h2>Your learning companion</h2>
+          <p>Choose a subject → pick a topic → get mindmap / quiz / worksheet!</p>
+        </div>
+        <img src="https://cdn-icons-png.flaticon.com/512/2942/2942943.png" alt="school icon">
+      </div>
+      <div style="margin-top:18px;">
+        <h3>Quick Subjects</h3>
+        <div id="subjectsQuick"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="page">
+      <h1>Dashboard</h1>
+      <h2>Announcements</h2>
+      <div class="announce">• Chemistry worksheet due Monday</div>
+      <div class="announce">• Biology test next Friday</div>
+      <div class="announce">• Math homework submission closes tonight</div>
+    </div>
+
+    <!-- SUBJECTS -->
+    <div id="subjectsPage" class="page">
+      <h1>Select a Subject</h1>
+      <div id="subjectsContainer"></div>
+    </div>
+
+    <!-- TOPICS -->
+    <div id="topicPage" class="page">
+      <h1 id="topicTitle"></h1>
+      <div id="topicButtons"></div>
+    </div>
+
+    <!-- MINDMAP -->
+    <div id="mindmap" class="page">
+      <h2>Flowchart Generator</h2>
+      <select id="mmTopic">
+        <option value="">Choose topic</option>
+        <option value="Photosynthesis">Photosynthesis</option>
+        <option value="Water Cycle">Water Cycle</option>
+        <option value="Cell Division">Cell Division</option>
+      </select>
+      <button onclick="loadFlowchart()">Generate Flowchart</button>
+      <div id="flowArea">
+        <svg id="flowSVG" width="2000" height="2000" style="position:absolute; top:0; left:0;"></svg>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div id="quizPage" class="page">
+      <h1>Quiz</h1>
+      <div class="output-box" id="quizOutput"></div>
+    </div>
+
+    <!-- WORKSHEET -->
+    <div id="wsPage" class="page">
+      <h1>Worksheet</h1>
+      <div class="output-box" id="wsOutput"></div>
+    </div>
+
+    <!-- TEACHER PANEL -->
+    <div id="managePage" class="page teacher-only">
+      <h1>Teacher Panel</h1>
+      <p>Here you can upload worksheets, add quizzes, view submissions, manage announcements.</p>
+    </div>
+
+    <!-- AI CHAT -->
+    <div id="aiChatPage" class="page">
+      <h1>AI Chat Assistant</h1>
+      <div id="chatBox"></div>
+      <input type="text" id="chatInput" placeholder="Ask me anything...">
+      <button id="chatBtn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== ELEMENTS ===== */
+const loginPage = document.getElementById("loginPage");
+const appPage = document.getElementById("appPage");
+const studentLogin = document.getElementById("studentLogin");
+const teacherLogin = document.getElementById("teacherLogin");
+const welcomeUser = document.getElementById("welcomeUser");
+const subjectsQuick = document.getElementById("subjectsQuick");
+const topicTitle = document.getElementById("topicTitle");
+const topicButtons = document.getElementById("topicButtons");
+const flowSVG = document.getElementById("flowSVG");
+
+/* ===== LOGIN ===== */
+studentLogin.onclick = ()=>doLogin("student");
+teacherLogin.onclick = ()=>doLogin("teacher");
+
+function doLogin(role){
+  const name = document.getElementById("username").value.trim();
+  if(!name){ alert("Enter name"); return; }
+  localStorage.setItem("sterlaUser", name);
+  localStorage.setItem("sterlaRole", role);
+  loginPage.style.display="none";
+  appPage.style.display="flex";
+  welcomeUser.innerText = "Welcome, " + name + " 👋";
+  if(role==="teacher") document.querySelectorAll(".teacher-only").forEach(el=>el.style.display="block");
+}
+
+/* ===== NAVIGATION ===== */
+function showPage(p){
+  document.querySelectorAll(".page").forEach(pg=>pg.classList.remove("active"));
+  const el=document.getElementById(p); if(el) el.classList.add("active");
+  if(p==="quizPage") loadQuiz();
+  if(p==="wsPage") loadWorksheet();
+}
+
+/* ===== SUBJECTS ===== */
+const subjectTopics = {
+"English":["Grammar","Formal Letter","Speech","Prose"],
+"Math":["Algebra","Linear Equations","Mensuration"],
+"Science":["Photosynthesis","Water Cycle","Cell Division"],
+"Social Science":["1857 Revolt","Resources","Judiciary"]
+};
+let chosenTopic="";
+
+function loadSubjects(){
+  const box=document.getElementById("subjectsContainer");
+  box.innerHTML=""; subjectsQuick.innerHTML="";
+  for(const sub in subjectTopics){
+    box.innerHTML+=`<div class="subject-card" onclick="selectSubject('${sub}')">${sub}</div>`;
+    subjectsQuick.innerHTML+=`<button class="topic-btn" onclick="selectSubject('${sub}')">${sub}</button>`;
+  }
+}
+loadSubjects();
+
+function selectSubject(sub){
+  showPage("topicPage");
+  topicTitle.innerText=sub+" Topics";
+  const topics = subjectTopics[sub];
+  topicButtons.innerHTML="";
+  topics.forEach(tp=>{
+    const btn = document.createElement("button");
+    btn.className="topic-btn";
+    btn.innerText=tp;
+    btn.onclick=()=>setTopic(tp);
+    topicButtons.appendChild(btn);
+  });
+}
+
+function setTopic(tp){
+  chosenTopic=tp;
+  const prev=document.getElementById("topicToast");
+  if(prev) prev.remove();
+  const t=document.createElement("div");
+  t.id="topicToast";
+  t.style.position="fixed"; t.style.right="20px"; t.style.top="20px";
+  t.style.background="#1346b5"; t.style.color="white"; t.style.padding="10px 14px";
+  t.style.borderRadius="8px"; t.style.boxShadow="0 6px 18px rgba(0,0,0,0.15)";
+  t.innerText = "Topic selected: " + tp;
+  document.body.appendChild(t);
+  setTimeout(()=>{ if(t) t.remove(); },1500);
+}
+
+/* ===== MINDMAP DATA ===== */
+const flowData = {
+"Photosynthesis":["Sunlight","Water enters leaf","CO₂ intake","Glucose","Oxygen"],
+"Water Cycle":["Evaporation","Condensation","Cloud","Precipitation","Collection"],
+"Cell Division":["Interphase","Prophase","Metaphase","Anaphase","Telophase"]
+};
+
+/* ===== FLOWCHART ===== */
+function loadFlowchart(){
+  const key=document.getElementById("mmTopic").value;
+  if(!key){ alert("Select a topic"); return; }
+  flowSVG.innerHTML="";
+  const data = flowData[key]; if(!data){ alert("No flowchart data"); return; }
+
+  const boxW=180, boxH=60, gapY=100, startX=200;
+  data.forEach((text,i)=>{
+    const y = i*(boxH+gapY)+20;
+    // Box
+    const rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    rect.setAttribute("x",startX); rect.setAttribute("y",y); rect.setAttribute("width",boxW); rect.setAttribute("height",boxH);
+    rect.setAttribute("fill","#bbdefb"); rect.setAttribute("stroke","#0d47a1"); rect.setAttribute("rx",10);
+    flowSVG.appendChild(rect);
+    // Text
+    const label = document.createElementNS("http://www.w3.org/2000/svg","text");
+    label.textContent=text; label.setAttribute("x",startX+boxW/2); label.setAttribute("y",y+boxH/2+5);
+    label.setAttribute("text-anchor","middle"); label.setAttribute("font-size","14"); label.setAttribute("font-family","Arial");
+    flowSVG.appendChild(label);
+    // Arrow
+    if(i<data.length-1){
+      const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+      line.setAttribute("x1",startX+boxW/2); line.setAttribute("y1",y+boxH);
+      line.setAttribute("x2",startX+boxW/2); line.setAttribute("y2",y+boxH+gapY-20);
+      line.setAttribute("stroke","black"); line.setAttribute("marker-end","url(#arrow)");
+      flowSVG.appendChild(line);
+    }
+  });
+}
+
+/* ===== QUIZ ===== */
+
+function loadQuiz(){
+  const out=document.getElementById("quizOutput");
+  if(!chosenTopic || !quizBank[chosenTopic]){ out.innerHTML="<p>No quiz available</p>"; return; }
+  out.innerHTML="";
+  quizBank[chosenTopic].forEach((qObj,idx)=>{
+    const div=document.createElement("div"); div.style.marginBottom="15px";
+    const qP=document.createElement("p"); qP.innerText=(idx+1)+". "+qObj.q; div.appendChild(qP);
+    qObj.options.forEach(opt=>{
+      const btn=document.createElement("button"); btn.className="topic-btn"; btn.style.margin="3px";
+      btn.innerText=opt; btn.onclick=()=>checkAnswer(idx,opt);
+      div.appendChild(btn);
+    });
+    out.appendChild(div);
+  });
+}
+
+function checkAnswer(idx,opt){
+  const correct = quizBank[chosenTopic][idx].answer;
+  const t=document.createElement("div"); t.style.position="fixed"; t.style.left="50%"; t.style.transform="translateX(-50%)";
+  t.style.bottom="30px"; t.style.padding="12px 18px"; t.style.borderRadius="8px"; t.style.color="white"; t.style.boxShadow="0 8px 24px rgba(0,0,0,0.2)";
+  if(opt===correct){ t.style.background="#2ecc71"; t.innerText="✅ Correct!"; }
+  else{ t.style.background="#e74c3c"; t.innerText=`❌ Wrong! Correct: ${correct}`;}
+  document.body.appendChild(t); setTimeout(()=>t.remove(),1400);
+}
+
+/* ===== WORKSHEET ===== */
+function loadWorksheet(){
+  const out=document.getElementById("wsOutput");
+  if(!chosenTopic || !wsBank[chosenTopic]){ out.innerHTML="No worksheet available"; return; }
+  out.innerHTML=`<ol>${wsBank[chosenTopic].map(i=>`<li>${i}</li>`).join("")}</ol>`;
+}
+
+/* ===== AI CHAT ===== */
+function sendMessage(){
+  const input=document.getElementById("chatInput"); const msg=input.value.trim(); if(!msg) return;
+  const chatBox=document.getElementById("chatBox"); chatBox.innerHTML+=`<div><b>You:</b> ${msg}</div>`; input.value="";
+  let reply="Sorry, I don't know.";
+  if(chosenTopic && aiBank[chosenTopic]){
+    const match = aiBank[chosenTopic].find(o=>msg.toLowerCase().includes(o.q.toLowerCase()));
+    reply = match? match.a : aiBank[chosenTopic][0].a;
+  } else reply="Select a topic first.";
+  chatBox.innerHTML+=`<div><b>AI:</b> ${reply}</div>`; chatBox.scrollTop=chatBox.scrollHeight;
+}
+
+/* ====== FLOWCHART DATA ====== */
+const flowData = {
+  // Science
+  "Photosynthesis": ["Sunlight absorbed","Water enters leaf","CO₂ taken in","Glucose produced","Oxygen released"],
+  "Water Cycle": ["Evaporation","Condensation","Cloud Formation","Precipitation","Collection"],
+  "Cell Division": ["Interphase","Prophase","Metaphase","Anaphase","Telophase + Cytokinesis"],
+  "Reproduction in Animals": ["Sexual Reproduction","Asexual Reproduction","Fertilization","Development","Offspring"],
+  "Sound": ["Vibration","Frequency","Amplitude","Wave Propagation","Reflection & Absorption"],
+  "Electricity": ["Source","Circuit","Current Flow","Measure Voltage","Safety Measures"],
+
+  // Math
+  "Algebra": ["Define Variables","Form Equation","Simplify","Solve Equation","Check Solution"],
+  "Linear Equations": ["Identify Variables","Write Equation","Graph Line","Find Intersection","Verify Solution"],
+  "Mensuration": ["Measure Dimensions","Apply Formula","Calculate Area","Calculate Volume","Check Units"],
+
+  // English
+  "Grammar": ["Identify Parts of Speech","Form Sentences","Check Tense","Correct Punctuation","Proofread"],
+  "Formal Letter": ["Write Sender Address","Write Date","Write Recipient Address","Compose Body","Write Closing"],
+  "Speech": ["Introduction","Body Points","Conclusion","Practice Delivery","Feedback"],
+  "Prose": ["Read Passage","Identify Characters","Summarize Paragraph","Analyze Storyline","Interpret Theme"],
+
+  // Social Science
+  "1857 Revolt": ["Causes","Key Leaders","Events","Outcome","Impact"],
+  "Resources": ["Identify Resource","Classify as Renewable/Non-renewable","Analyze Usage","Plan Conservation","Implement Measures"],
+  "Judiciary": ["Supreme Court","High Court","Lower Courts","Judge Roles","Rights Protection"],
+
+  // Hindi
+  "Vyakaran": ["Identify Word Type","Correct Gender","Apply Tense","Form Sentences","Check Grammar"],
+  "Patra Lekhan": ["Write Sender","Write Date","Write Recipient","Compose Body","Write Closing"],
+
+  // Computer
+  "HTML": ["Start HTML Page","Add Headings","Add Paragraphs","Insert Images","Add Links"],
+  "AI Basics": ["Define AI","Types of AI","Applications","Advantages","Limitations"],
+
+  // Sanskrit
+  "Shabd Roop": ["Identify Word Root","Apply Singular/Plural","Apply Gender","Use in Sentence","Check Correctness"],
+  "Dhatu Roop": ["Identify Verb Root","Apply Tense","Form Sentences","Practice Conjugation","Check Correctness"],
+
+  // French
+  "French Grammar": ["Learn Articles","Learn Nouns","Learn Verbs","Form Sentences","Practice Conversation"],
+  "Culture": ["Identify Festivals","Learn Food","Study Art","Explore Music","Understand Etiquette"],
+
+  // ICT
+  "Networks": ["Identify Devices","Connect LAN","Test WAN","Assign IPs","Check Connectivity"],
+  "Cybersecurity": ["Identify Threats","Install Firewall","Run Antivirus","Secure Passwords","Monitor Network"]
+};
+
+/* ====== QUIZ BANK ====== */
+const quizBank = {
+  "Photosynthesis":[
+    {q:"Where is sunlight absorbed?", options:["Roots","Leaves","Stem","Flower"], answer:"Leaves"},
+    {q:"Which gas is released?", options:["CO₂","O₂","N₂","H₂"], answer:"O₂"}
+  ],
+  "Water Cycle":[
+    {q:"Process of water turning into vapor?", options:["Condensation","Evaporation","Precipitation","Collection"], answer:"Evaporation"},
+    {q:"Water falling from clouds is called?", options:["Evaporation","Condensation","Precipitation","Transpiration"], answer:"Precipitation"}
+  ],
+  "Cell Division":[
+    {q:"Phase before mitosis?", options:["Interphase","Prophase","Metaphase","Telophase"], answer:"Interphase"},
+    {q:"Chromosomes align at center in?", options:["Prophase","Metaphase","Anaphase","Telophase"], answer:"Metaphase"}
+  ],
+  "Reproduction in Animals":[
+    {q:"Two types of reproduction?", options:["Sexual & Asexual","Only Sexual","Only Asexual","None"], answer:"Sexual & Asexual"}
+  ],
+  "Sound":[
+    {q:"Sound is?", options:["Vibration","Color","Light","Force"], answer:"Vibration"},
+    {q:"Depends on?", options:["Medium","Color","Shape","Time"], answer:"Medium"}
+  ],
+  "Electricity":[
+    {q:"Ohm's Law?", options:["V=IR","V+IR","VI=R","None"], answer:"V=IR"}
+  ],
+  "Algebra":[
+    {q:"Solve x+5=12", options:["x=7","x=17","x=5","x=12"], answer:"x=7"}
+  ],
+  "Linear Equations":[
+    {q:"Equation y=2x+1 forms?", options:["Straight line","Curve","Circle","Random"], answer:"Straight line"}
+  ],
+  "Mensuration":[
+    {q:"Area of 5x7 rectangle?", options:["35","12","57","None"], answer:"35"}
+  ],
+  "Grammar":[
+    {q:"Which is a noun?", options:["Run","Dog","Quickly","Beautiful"], answer:"Dog"}
+  ],
+  "Formal Letter":[
+    {q:"Correct salutation?", options:["Dear Sir","Hi buddy","Hey","Yo"], answer:"Dear Sir"}
+  ],
+  "Speech":[
+    {q:"Opening should be?", options:["Attention grabber","Random word","Slang","Silent start"], answer:"Attention grabber"}
+  ],
+  "Prose":[
+    {q:"Prose is written in?", options:["Ordinary grammatical structure","Verse form","Poetry","Haiku"], answer:"Ordinary grammatical structure"}
+  ],
+  "1857 Revolt":[
+    {q:"Year of first war of independence?", options:["1857","1757","1947","1800"], answer:"1857"}
+  ],
+  "Resources":[
+    {q:"Example of renewable?", options:["Solar","Coal","Oil","Gas"], answer:"Solar"}
+  ],
+  "Judiciary":[
+    {q:"Highest court?", options:["Supreme Court","High Court","District Court","None"], answer:"Supreme Court"}
+  ],
+  "Vyakaran":[
+    {q:"Sandhi is?", options:["Joining words","Verb","Noun","Adjective"], answer:"Joining words"}
+  ],
+  "Patra Lekhan":[
+    {q:"Closing of formal letter?", options:["Yours sincerely","Bye","Cheers","Later"], answer:"Yours sincerely"}
+  ],
+  "HTML":[
+    {q:"HTML stands for?", options:["HyperText Markup Language","HighText Modern Language","Hyper Tool Markup Language","None"], answer:"HyperText Markup Language"}
+  ],
+  "AI Basics":[
+    {q:"AI stands for?", options:["Artificial Intelligence","Automated Input","Artificial Interface","None"], answer:"Artificial Intelligence"}
+  ],
+  "Shabd Roop":[
+    {q:"Shabd Roop studies?", options:["Word forms","Colors","Animals","Numbers"], answer:"Word forms"}
+  ],
+  "Dhatu Roop":[
+    {q:"Dhatu Roop is about?", options:["Verb roots","Nouns","Adjectives","Adverbs"], answer:"Verb roots"}
+  ],
+  "French Grammar":[
+    {q:"French grammar includes?", options:["Articles, nouns, verbs","Colors","Music","Dance"], answer:"Articles, nouns, verbs"}
+  ],
+  "Culture":[
+    {q:"French culture includes?", options:["Traditions, food, art","Cars","Technology","Animals"], answer:"Traditions, food, art"}
+  ],
+  "Networks":[
+    {q:"Network connects?", options:["Computers","People","Books","Animals"], answer:"Computers"}
+  ],
+  "Cybersecurity":[
+    {q:"Cybersecurity protects?", options:["Computers & networks","Plants","Animals","Buildings"], answer:"Computers & networks"}
+  ]
+};
+
+/* ====== WORKSHEET BANK ====== */
+const wsBank = {
+  "Photosynthesis":["1. Explain sunlight absorption","2. Diagram leaf structure","3. Role of CO₂","4. Formation of glucose","5. Oxygen release process"],
+  "Water Cycle":["1. Explain evaporation","2. Explain condensation","3. Cloud formation","4. Precipitation types","5. Water collection examples"],
+  "Cell Division":["1. Draw mitosis phases","2. Explain interphase","3. Identify metaphase","4. Anaphase process","5. Telophase + Cytokinesis"],
+  "Reproduction in Animals":["1. Types of reproduction","2. Explain fertilization","3. Draw human system","4. Define budding","5. List offspring types"],
+  "Sound":["1. Draw wave diagram","2. Define frequency","3. Explain amplitude","4. Reflection of sound","5. Speed of sound in water"],
+  "Electricity":["1. Draw simple circuit","2. Ohm’s law calculation","3. Identify series circuit","4. Identify parallel circuit","5. Safety devices"],
+  "Algebra":["1. Solve 5x+3=18","2. Factor x²+7x+12","3. Simplify 4x+9x","4. Solve 3x-8=10","5. Form expression for sum of 2 numbers"],
+  "Linear Equations":["1. Solve 2x+5=15","2. Solve 3x-y=6","3. Draw line y=x+2","4. Solve 4x+3y=12","5. Apply elimination method"],
+  "Mensuration":["1. Area of rectangle","2. Perimeter of square","3. Volume of cube","4. Surface area cylinder","5. Circumference of circle"],
+  "Grammar":["1. Write 5 nouns","2. Write 5 verbs","3. Identify parts of speech","4. Form 5 adverbs","5. Write 3 complex sentences"],
+  "Formal Letter":["1. Write formal letter to principal","2. Draft letter to bank manager","3. Compose letter to editor","4. Draft complaint letter","5. Write letter to teacher"],
+  "Speech":["1. Write 2-minute speech","2. Speech on education","3. Speech on health","4. Speech on computer usage","5. Speech on hobby"],
+  "Prose":["1. Read passage & answer","2. Summarize paragraph","3. Identify main idea","4. Write continuation","5. Identify characters"],
+  "1857 Revolt":["1. List causes","2. Name leaders","3. Main events","4. Outcome","5. Lessons learned"],
+  "Resources":["1. List renewable resources","2. Non-renewable","3. Conservation","4. Water conservation","5. Forest conservation"],
+  "Judiciary":["1. Supreme Court role","2. High Court duties","3. Lower court examples","4. Judge responsibilities","5. Importance of judiciary"],
+  "Vyakaran":["1. Examples of Sandhi","2. Examples of Samas","3. Correct gender usage","4. Singular/dual/plural","5. Correct tense sentences"],
+  "Patra Lekhan":["1. Write formal letter","2. Informal letter","3. Include sender & receiver","4. Proper salutation","5. End with signature"],
+  "HTML":["1. Create HTML page","2. Add headings & paragraphs","3. Insert image","4. Add hyperlink","5. Create list items"],
+  "AI Basics":["1. List types of AI","2. Example narrow AI","3. Example general AI","4. AI in healthcare","5. AI in education"],
+  "Shabd Roop":["1. Write singular/plural","2. Change gender","3. Correct case","4. Form words for verbs","5. Use in sentences"],
+  "Dhatu Roop":["1. Root verb forms","2. Present tense","3. Past tense","4. Future tense","5. Make sentences"],
+  "French Grammar":["1. Write 5 nouns","2. Write 5 adjectives","3. Conjugate 3 verbs","4. Form sentences","5. Translate sentences"],
+  "Culture":["1. List festivals","2. Describe food","3. Famous musicians","4. Social etiquette","5. Daily life"],
+  "Networks":["1. Draw network diagram","2. Explain types","3. Define LAN & WAN","4. Identify devices","5. Network examples"],
+  "Cybersecurity":["1. List cyber threats","2. Define firewall","3. Explain antivirus","4. Safety tips","5. Case study"]
+};
+
+/* ====== AI BANK ====== */
+const aiBank = {
+  "Photosynthesis":[{q:"sunlight", a:"Sunlight is absorbed by chlorophyll in leaves for photosynthesis."}],
+  "Water Cycle":[{q:"evaporation", a:"Evaporation converts water to vapor."}],
+  "Cell Division":[{q:"mitosis", a:"Mitosis is division of nucleus resulting in identical cells."}],
+  "Reproduction in Animals":[{q:"reproduction", a:"Two types: sexual and asexual reproduction."}],
+  "Sound":[{q:"sound", a:"Sound is vibration traveling through a medium."}],
+  "Electricity":[{q:"ohm", a:"V=IR is Ohm's law relating voltage, current, resistance."}],
+  "Algebra":[{q:"solve", a:"Solve equations by isolating variables."}],
+  "Linear Equations":[{q:"linear", a:"Linear equation graphs as a straight line."}],
+  "Mensuration":[{q:"area", a:"Use area and volume formulas for shapes."}],
+  "Grammar":[{q:"noun", a:"A noun is a person, place, thing, or idea."}],
+  "Formal Letter":[{q:"formal", a:"Formal letters use a professional tone."}],
+  "Speech":[{q:"speech", a:"Speech has intro, body, conclusion, and delivery."}],
+  "Prose":[{q:"prose", a:"Prose is ordinary written language."}],
+  "1857 Revolt":[{q:"1857", a:"The 1857 Revolt was India's first large-scale rebellion against British."}],
+  "Resources":[{q:"resource", a:"Resources are renewable or non-renewable materials used by humans."}],
+  "Judiciary":[{q:"court", a:"Judiciary interprets and applies the law."}],
+  "Vyakaran":[{q:"grammar", a:"Vyakaran means rules of Hindi grammar."}],
+  "Patra Lekhan":[{q:"letter", a:"Patra Lekhan is letter-writing in Hindi."}],
+  "HTML":[{q:"html", a:"HTML structures content using tags like <p>, <h1>, <a>."}],
+  "AI Basics":[{q:"ai", a:"AI is simulation of human intelligence in machines."}],
+  "Shabd Roop":[{q:"word", a:"Shabd Roop studies word forms in Sanskrit."}],
+  "Dhatu Roop":[{q:"verb", a:"Dhatu Roop deals with verb root forms."}],
+  "French Grammar":[{q:"french", a:"French grammar covers articles, nouns, verbs, adjectives."}],
+  "Culture":[{q:"culture", a:"French culture includes food, festivals, art, and etiquette."}],
+  "Networks":[{q:"network", a:"Networks connect devices for data sharing."}],
+  "Cybersecurity":[{q:"cyber", a:"Cybersecurity protects systems from digital threats."}]
+};
+
+/* ===== INIT ===== */
+(function(){
+  const name=localStorage.getItem("sterlaUser");
+  const role=localStorage.getItem("sterlaRole");
+  if(name){ doLogin(role); }
+})();
+</script>
+</body>
+</html>
